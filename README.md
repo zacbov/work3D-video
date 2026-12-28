@@ -4,8 +4,8 @@ Workspace interactif pour générer des modèles 3D avec Meshy et des vidéos ou
 
 ## Modules
 
-- `modules/3d` : génération 3D via Meshy MCP.
-- `modules/video` : vidéos et images via ZSky MCP.
+- `modules/3d` et `prompts/3d.md` : génération 3D via Meshy MCP.
+- `modules/video` et `prompts/video.md` : vidéos et images via ZSky MCP.
 
 ## Utilisation
 
@@ -13,6 +13,26 @@ Workspace interactif pour générer des modèles 3D avec Meshy et des vidéos ou
 2. Décrire la demande dans le chat.
 3. Confirmer la génération et se connecter à Meshy ou ZSky si demandé.
 4. Télécharger le résultat dans `assets/`.
+
+### Préparer une demande
+
+```bash
+python scripts/workspace.py request 3d --prompt "une chaise en bois"
+python scripts/workspace.py request video --prompt "une vague" --kind video --duration 5
+python scripts/workspace.py request video --prompt "un robot" --kind image
+```
+
+### Valider un fichier généré
+
+```bash
+python scripts/workspace.py validate assets/model.glb
+```
+
+### Tests
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests
+```
 
 ## Limites du gratuit
 
@@ -22,4 +42,4 @@ Workspace interactif pour générer des modèles 3D avec Meshy et des vidéos ou
 
 ## Configuration
 
-Voir `config/mcp.example.json`.
+Voir `config/mcp.example.json` et adapter la configuration à ton client MCP.
