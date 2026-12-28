@@ -15,9 +15,13 @@ def text_parameters(prompt):
     return [prompt, 0, 7.5, 12, 7.5, 12, 0.95, 512]
 
 
-def image_parameters(image_url):
+def image_input(image_url):
     from gradio_client import handle_file
-    return [handle_file(image_url), [], 0, 7.5, 12, 3.0, 12, "stochastic", 0.95, 1024]
+    return handle_file(image_url)
+
+
+def image_parameters(image):
+    return [image, [], 0, 7.5, 12, 3.0, 12, "stochastic", 0.95, 1024]
 
 
 def get_client(repo_id, token):
@@ -61,11 +65,13 @@ def run_mode(mode, prompt, image_url, token):
         return {"mode": mode, "files": save_result_files(result)}
     if mode == "image-to-3d":
         client = get_client(IMAGE_SPACE, token)
-        result = client.predict(*image_parameters(image_url), api_name="/generate_and_extract_glb")
+        processed = client.predict(image_input(image_url), api_name="/preprocess_image")
+        result = client.predict(*image_parameters(processed), api_name="/generate_and_extract_glb")
         return {"mode": mode, "files": save_result_files(result)}
     if mode == "image-to-gaussian":
         client = get_client(IMAGE_SPACE, token)
-        generated = client.predict(*image_parameters(image_url), api_name="/generate_and_extract_glb")
+        processed = client.predict(image_input(image_url), api_name="/preprocess_image")
+        generated = client.predict(*image_parameters(processed), api_name="/generate_and_extract_glb")
         gaussian = client.predict(api_name="/extract_gaussian")
         return {"mode": mode, "files": save_result_files(generated) + save_result_files(gaussian)}
     raise ValueError(f"Mode inconnu : {mode}")
