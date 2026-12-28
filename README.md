@@ -36,7 +36,7 @@ PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests
 
 ## Test TRELLIS dans GitHub Actions
 
-Le workflow `Test TRELLIS` peut être lancé manuellement depuis l’onglet **Actions**.
+Le workflow `Test TRELLIS` peut être lancé manuellement depuis l’onglet **Actions**. Le mode `image-to-gaussian` utilise `VAST-AI/TripoSplat`.
 
 - `mode` : `text-to-3d`, `image-to-3d` ou `image-to-gaussian`.
 - `run_generation` : laisser `false` pour vérifier uniquement les endpoints, ou `true` pour générer et consommer le quota ZeroGPU.

@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 TEXT_SPACE = "suvadityamuk/trellis-text-to-3d"
 IMAGE_SPACE = "trellis-community/TRELLIS"
+GAUSSIAN_SPACE = "VAST-AI/TripoSplat"
 
 
 def text_parameters(prompt):
@@ -22,6 +23,10 @@ def image_input(image_url):
 
 def image_parameters(image):
     return [image, [], 0, 7.5, 12, 3.0, 12, "stochastic", 0.95, 1024]
+
+
+def gaussian_parameters(image):
+    return [image, 42, 20, 3.0, 262144, "ply"]
 
 
 def get_client(repo_id, token):
@@ -69,11 +74,9 @@ def run_mode(mode, prompt, image_url, token):
         result = client.predict(*image_parameters(processed), api_name="/generate_and_extract_glb")
         return {"mode": mode, "files": save_result_files(result)}
     if mode == "image-to-gaussian":
-        client = get_client(IMAGE_SPACE, token)
-        processed = client.predict(image_input(image_url), api_name="/preprocess_image")
-        generated = client.predict(*image_parameters(processed), api_name="/generate_and_extract_glb")
-        gaussian = client.predict(api_name="/extract_gaussian")
-        return {"mode": mode, "files": save_result_files(generated) + save_result_files(gaussian)}
+        client = get_client(GAUSSIAN_SPACE, token)
+        result = client.predict(*gaussian_parameters(image_input(image_url)), api_name="/generate")
+        return {"mode": mode, "files": save_result_files(result)}
     raise ValueError(f"Mode inconnu : {mode}")
 
 

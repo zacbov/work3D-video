@@ -23,19 +23,17 @@ class TrellisScriptTests(unittest.TestCase):
             self.assertEqual(saved, [str(output / "model.glb")])
             self.assertEqual((output / "model.glb").read_bytes(), b"glTF-data")
 
-    def test_image_to_gaussian_preprocesses_image(self):
+    def test_image_to_gaussian_uses_triposplat(self):
         client = MagicMock()
-        client.predict.side_effect = [
-            "processed-image",
-            ("state", "video", "glb", "glb"),
-            ("gaussian", "gaussian"),
-        ]
-        with patch("scripts.test_trellis.get_client", return_value=client), patch("scripts.test_trellis.image_input", return_value="input-image"), patch("scripts.test_trellis.save_result_files", side_effect=lambda result: [str(result)]):
+        client.predict.return_value = ("prepared", "ply", "download", "info")
+        with patch("scripts.test_trellis.get_client", return_value=client) as get_client, patch("scripts.test_trellis.image_input", return_value="input-image"), patch("scripts.test_trellis.save_result_files", side_effect=lambda result: [str(result)]):
             test_trellis.run_mode("image-to-gaussian", "", "https://example.com/image.jpg", "token")
-        self.assertEqual(client.predict.call_count, 3)
-        self.assertEqual(client.predict.call_args_list[0].kwargs["api_name"], "/preprocess_image")
-        self.assertEqual(client.predict.call_args_list[1].args[0], "processed-image")
-        self.assertEqual(client.predict.call_args_list[2].kwargs["api_name"], "/extract_gaussian")
+        get_client.assert_called_once_with("VAST-AI/TripoSplat", "token")
+        client.predict.assert_called_once()
+        args = client.predict.call_args
+        self.assertEqual(args.kwargs["api_name"], "/generate")
+        self.assertEqual(args.args[0], "input-image")
+        self.assertEqual(args.args[1:], (42, 20, 3.0, 262144, "ply"))
 
 
 if __name__ == "__main__":
