@@ -17,24 +17,41 @@ def text_parameters(prompt):
     return [prompt, 0, 7.5, 12, 7.5, 12, 0.95, 512]
 
 
-def download_image(image_url):
+def download_image(image_url, output_dir=None):
     request = urllib.request.Request(
         image_url,
         headers={"User-Agent": "work3D-video/1.0 (https://github.com/zacbov/work3D-video)"},
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         content = response.read()
+    if output_dir is not None:
+        directory = Path(output_dir)
+        directory.mkdir(parents=True, exist_ok=True)
+        name = Path(urlparse(image_url).path).name or "input"
+        destination = directory / name
+        destination.write_bytes(content)
+        return str(destination)
     suffix = Path(urlparse(image_url).path).suffix
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as handle:
         handle.write(content)
         return handle.name
 
 
+def prepare_image(image_url, output_dir="assets"):
+    if urlparse(image_url).scheme in {"http", "https"}:
+        return download_image(image_url, output_dir)
+    source = Path(image_url)
+    directory = Path(output_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / source.name
+    if source.resolve() != destination.resolve():
+        shutil.copyfile(source, destination)
+    return str(destination)
+
+
 def image_input(image_url):
     from gradio_client import handle_file
-    if urlparse(image_url).scheme in {"http", "https"}:
-        image_url = download_image(image_url)
-    return handle_file(image_url)
+    return handle_file(prepare_image(image_url))
 
 
 def image_parameters(image):
@@ -50,11 +67,13 @@ def get_client(repo_id, token):
     return Client(repo_id, token=token)
 
 
-def save_result_files(result, output_dir="assets"):
+def save_result_files(result, output_dir="assets", exclude=()):
     directory = Path(output_dir)
     directory.mkdir(parents=True, exist_ok=True)
     items = result if isinstance(result, (list, tuple)) else [result]
+    excluded = set(exclude)
     saved = []
+    seen = set()
     for item in items:
         if isinstance(item, dict):
             source = item.get("url") or item.get("path")
@@ -67,13 +86,17 @@ def save_result_files(result, output_dir="assets"):
         source = str(source)
         name = Path(original_name or Path(urlparse(source).path).name or "output").name
         destination = directory / name
+        key = str(destination)
+        if name in excluded or key in seen:
+            continue
         try:
             if Path(source).is_file():
                 shutil.copyfile(source, destination)
             else:
                 with urllib.request.urlopen(source, timeout=60) as response, destination.open("wb") as handle:
                     shutil.copyfileobj(response, handle)
-            saved.append(str(destination))
+            seen.add(key)
+            saved.append(key)
         except Exception:
             continue
     return saved
@@ -85,14 +108,16 @@ def run_mode(mode, prompt, image_url, token):
         result = client.predict(*text_parameters(prompt), api_name="/generate_and_extract_glb")
         return {"mode": mode, "files": save_result_files(result)}
     if mode == "image-to-3d":
+        local_image = prepare_image(image_url)
         client = get_client(IMAGE_SPACE, token)
-        processed = client.predict(image_input(image_url), api_name="/preprocess_image")
+        processed = client.predict(image_input(local_image), api_name="/preprocess_image")
         result = client.predict(*image_parameters(processed), api_name="/generate_and_extract_glb")
         return {"mode": mode, "files": save_result_files(result)}
     if mode == "image-to-gaussian":
+        local_image = prepare_image(image_url)
         client = get_client(GAUSSIAN_SPACE, token)
-        result = client.predict(*gaussian_parameters(image_input(image_url)), api_name="/generate")
-        return {"mode": mode, "files": save_result_files(result)}
+        result = client.predict(*gaussian_parameters(image_input(local_image)), api_name="/generate")
+        return {"mode": mode, "files": save_result_files(result, exclude={"preprocessed.png"})}
     raise ValueError(f"Mode inconnu : {mode}")
 
 
