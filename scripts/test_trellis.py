@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
@@ -16,8 +17,23 @@ def text_parameters(prompt):
     return [prompt, 0, 7.5, 12, 7.5, 12, 0.95, 512]
 
 
+def download_image(image_url):
+    request = urllib.request.Request(
+        image_url,
+        headers={"User-Agent": "work3D-video/1.0 (https://github.com/zacbov/work3D-video)"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        content = response.read()
+    suffix = Path(urlparse(image_url).path).suffix
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as handle:
+        handle.write(content)
+        return handle.name
+
+
 def image_input(image_url):
     from gradio_client import handle_file
+    if urlparse(image_url).scheme in {"http", "https"}:
+        image_url = download_image(image_url)
     return handle_file(image_url)
 
 

@@ -35,6 +35,21 @@ class TrellisScriptTests(unittest.TestCase):
         self.assertEqual(args.args[0], "input-image")
         self.assertEqual(args.args[1:], (42, 20, 3.0, 262144, "ply"))
 
+    def test_download_image_uses_user_agent(self):
+        response = MagicMock()
+        response.read.return_value = b"image"
+        response.__enter__.return_value = response
+        with patch("scripts.test_trellis.urllib.request.urlopen", return_value=response) as urlopen:
+            path = test_trellis.download_image("https://example.com/image.jpg")
+        self.addCleanup(Path(path).unlink, missing_ok=True)
+        self.assertEqual(Path(path).read_bytes(), b"image")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(
+            request.get_header("User-agent"),
+            "work3D-video/1.0 (https://github.com/zacbov/work3D-video)",
+        )
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], 60)
+
 
 if __name__ == "__main__":
     unittest.main()
