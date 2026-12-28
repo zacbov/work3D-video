@@ -45,6 +45,18 @@ Le workflow `Test TRELLIS` peut être lancé manuellement depuis l’onglet **Ac
 
 Le secret `HF_TOKEN` du repo est utilisé uniquement dans GitHub Actions. Les fichiers générés sont enregistrés dans `assets/` et commités sur la branche de test (pas sur `main`), puis publiés en artifact. L’image originale est conservée sous son nom d’origine ; le `preprocessed.png` redimensionné de TripoSplat n’est pas enregistré.
 
+## File d’attente des images
+
+Dépose des images `.jpg`, `.jpeg`, `.png` ou `.webp` dans `images/inbox/` via GitHub, avec de préférence des noms de fichiers uniques.
+Le workflow `Image queue` s’exécute toutes les heures et peut aussi être lancé manuellement. Il :
+- vérifie le quota ZeroGPU avec `HF_TOKEN` ;
+- génère un splat TripoSplat pour chaque image en attente tant que le quota permet ;
+- déplace les images terminées dans `images/done/` et écrit `assets/<nom>.ply` ;
+- pousse les changements sur une branche `automation/image-queue-...` et ouvre une PR, sans modifier `main`.
+
+Si une PR d’automatisation est déjà ouverte, le workflow attend sa fusion. En cas d’erreur, l’image reste dans `images/inbox/`.
+Le contrôle porte sur le quota ZeroGPU inclus ; il ne détecte pas un solde de crédits payants.
+
 ## Limites du gratuit
 
 - Meshy : connexion navigateur interactive, crédits et téléchargements limités.

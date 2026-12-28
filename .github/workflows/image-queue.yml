@@ -1,0 +1,81 @@
+name: Image queue
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: image-queue
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Vérifier les PR d’automatisation
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json headRefName --jq '.[].headRefName' | grep -q '^automation/image-queue-'; then
+            echo "has_open_pr=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_open_pr=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Préparer la branche
+        if: steps.check.outputs.has_open_pr == 'false'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Installer Python
+        if: steps.check.outputs.has_open_pr == 'false'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Créer la branche d’automatisation
+        if: steps.check.outputs.has_open_pr == 'false'
+        env:
+          AUTOMATION_BRANCH: automation/image-queue-${{ github.run_id }}
+        run: git checkout -b "$AUTOMATION_BRANCH"
+      - name: Installer gradio_client
+        if: steps.check.outputs.has_open_pr == 'false'
+        run: python -m pip install --upgrade gradio_client
+      - name: Traiter les images
+        if: steps.check.outputs.has_open_pr == 'false'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/image_queue.py
+      - name: Committer les changements
+        if: steps.check.outputs.has_open_pr == 'false'
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- images assets
+          if git diff --cached --quiet; then
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Traiter la file d’images"
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+      - name: Pousser la branche et ouvrir la PR
+        if: steps.check.outputs.has_open_pr == 'false' && steps.commit.outputs.committed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOMATION_BRANCH: automation/image-queue-${{ github.run_id }}
+        run: |
+          git push -u origin "$AUTOMATION_BRANCH"
+          cat > "$RUNNER_TEMP/pr-body.md" <<'EOF'
+          ## Summary
+          - Traite les images déposées dans `images/inbox/`.
+          - Déplace les images terminées dans `images/done/`.
+          - Écrit les splats dans `assets/` après contrôle du quota ZeroGPU.
+          EOF
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$AUTOMATION_BRANCH" --title "Traiter la file d’images" --body-file "$RUNNER_TEMP/pr-body.md"
