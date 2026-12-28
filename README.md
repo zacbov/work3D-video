@@ -34,6 +34,17 @@ python scripts/workspace.py validate assets/model.glb
 PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests
 ```
 
+## Test TRELLIS dans GitHub Actions
+
+Le workflow `Test TRELLIS` peut être lancé manuellement depuis l’onglet **Actions**.
+
+- `mode` : `text-to-3d`, `image-to-3d` ou `image-to-gaussian`.
+- `run_generation` : laisser `false` pour vérifier uniquement les endpoints, ou `true` pour générer et consommer le quota ZeroGPU.
+- `prompt` : prompt utilisé pour `text-to-3d`.
+- `image_url` : URL publique de l’image pour `image-to-3d` et `image-to-gaussian`.
+
+Le secret `HF_TOKEN` du repo est utilisé uniquement dans GitHub Actions. Les fichiers générés sont publiés en artifact.
+
 ## Limites du gratuit
 
 - Meshy : connexion navigateur interactive, crédits et téléchargements limités.

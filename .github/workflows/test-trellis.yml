@@ -1,0 +1,62 @@
+name: Test TRELLIS
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Mode à tester
+        required: true
+        type: choice
+        options:
+          - text-to-3d
+          - image-to-3d
+          - image-to-gaussian
+      run_generation:
+        description: Lancer la génération et consommer le quota ZeroGPU
+        required: true
+        type: boolean
+        default: false
+      prompt:
+        description: Prompt pour texte vers 3D
+        required: false
+        type: string
+        default: a wooden chair
+      image_url:
+        description: URL publique de l’image pour les modes image
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer gradio_client
+        run: python -m pip install --upgrade gradio_client
+      - name: Vérifier les endpoints
+        if: ${{ !inputs.run_generation }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: python scripts/test_trellis.py --mode "$MODE" --verify-only
+      - name: Générer le modèle
+        if: ${{ inputs.run_generation }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          PROMPT: ${{ inputs.prompt }}
+          IMAGE_URL: ${{ inputs.image_url }}
+        run: python scripts/test_trellis.py --mode "$MODE" --prompt "$PROMPT" --image-url "$IMAGE_URL"
+      - name: Publier les fichiers
+        if: ${{ inputs.run_generation }}
+        uses: actions/upload-artifact@v4
+        with:
+          path: assets
+          if-no-files-found: warn
