@@ -36,14 +36,14 @@ PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests
 
 ## Test TRELLIS dans GitHub Actions
 
-Le workflow `Test TRELLIS` peut être lancé manuellement depuis l’onglet **Actions**.
+Le workflow `Test TRELLIS` peut être lancé manuellement depuis l’onglet **Actions**. Le mode `image-to-gaussian` utilise `VAST-AI/TripoSplat`.
 
 - `mode` : `text-to-3d`, `image-to-3d` ou `image-to-gaussian`.
 - `run_generation` : laisser `false` pour vérifier uniquement les endpoints, ou `true` pour générer et consommer le quota ZeroGPU.
 - `prompt` : prompt utilisé pour `text-to-3d`.
 - `image_url` : URL publique de l’image pour `image-to-3d` et `image-to-gaussian`.
 
-Le secret `HF_TOKEN` du repo est utilisé uniquement dans GitHub Actions. Les fichiers générés sont publiés en artifact.
+Le secret `HF_TOKEN` du repo est utilisé uniquement dans GitHub Actions. Les fichiers générés sont enregistrés dans `assets/` et commités sur la branche de test (pas sur `main`), puis publiés en artifact. L’image originale est conservée sous son nom d’origine ; le `preprocessed.png` redimensionné de TripoSplat n’est pas enregistré.
 
 ## Limites du gratuit
 
