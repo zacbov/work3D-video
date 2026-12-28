@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "meshy": {
+      "type": "http",
+      "url": "https://mcp.meshy.ai/mcp"
+    },
+    "zsky": {
+      "type": "http",
+      "url": "https://zsky.ai/mcp"
+    }
+  }
+}
