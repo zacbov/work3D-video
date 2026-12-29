@@ -65,7 +65,7 @@ jobs:
           fi
           git commit -m "Traiter la file d’images"
           echo "committed=true" >> "$GITHUB_OUTPUT"
-      - name: Pousser la branche et ouvrir la PR
+      - name: Pousser la branche, ouvrir et merger la PR
         if: steps.check.outputs.has_open_pr == 'false' && steps.commit.outputs.committed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,4 +78,6 @@ jobs:
           - Déplace les images terminées dans `images/done/`.
           - Écrit les splats dans `assets/` après contrôle du quota ZeroGPU.
           EOF
-          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$AUTOMATION_BRANCH" --title "Traiter la file d’images" --body-file "$RUNNER_TEMP/pr-body.md"
+          PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$AUTOMATION_BRANCH" --title "Traiter la file d’images" --body-file "$RUNNER_TEMP/pr-body.md")
+          PR_NUMBER="${PR_URL##*/}"
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --merge --delete-branch=false
