@@ -52,9 +52,9 @@ Le workflow `Image queue` s’exécute toutes les heures et peut aussi être lan
 - vérifie le quota ZeroGPU avec `HF_TOKEN` ;
 - génère un splat TripoSplat pour chaque image en attente tant que le quota permet ;
 - déplace les images terminées dans `images/done/` et écrit `assets/<nom>.ply` ;
-- pousse les changements sur une branche `automation/image-queue-...`, ouvre une PR et active son auto-merge sur `main`.
+- pousse les changements sur une branche `automation/image-queue-...`, ouvre une PR et la merge automatiquement sur `main`.
 
-Si une PR d’automatisation est déjà ouverte, le workflow attend sa fusion. L’auto-merge respecte les reviews et checks requis et ne supprime pas la branche. En cas d’erreur, l’image reste dans `images/inbox/`.
+Si une PR d’automatisation est déjà ouverte, le workflow attend sa fusion. Le merge est direct et ne supprime pas la branche ; une branche protégée avec reviews ou checks requis peut nécessiter une intervention manuelle. En cas d’erreur, l’image reste dans `images/inbox/`.
 Le contrôle porte sur le quota ZeroGPU inclus ; il ne détecte pas un solde de crédits payants.
 
 ## Limites du gratuit

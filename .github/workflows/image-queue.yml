@@ -80,4 +80,4 @@ jobs:
           EOF
           PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$AUTOMATION_BRANCH" --title "Traiter la file d’images" --body-file "$RUNNER_TEMP/pr-body.md")
           PR_NUMBER="${PR_URL##*/}"
-          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --merge --delete-branch=false
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --merge --delete-branch=false
